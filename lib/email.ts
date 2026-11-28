@@ -22,8 +22,8 @@ export async function sendEmail(to: string | string[], subject: string, html: st
 
 // Simple branded layout that renders well in Gmail / Apple Mail.
 function layout(title: string, body: string, cta?: { href: string; label: string }) {
-  return `<!doctype html><html><body style="margin:0;background:#0c1d4a;font-family:Helvetica,Arial,sans-serif;color:#fbf6e3">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0c1d4a;padding:24px 12px"><tr><td align="center">
+  return `<!doctype html><html><body style="margin:0;background:#0b0b0b;font-family:Helvetica,Arial,sans-serif;color:#fbf6e3">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b0b0b;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:520px;background:#12285f;border-radius:18px;overflow:hidden">
 <tr><td style="height:10px;background:linear-gradient(90deg,#d4237a,#29b6e0,#1f9a74,#ef7b2b)"></td></tr>
 <tr><td style="padding:24px 24px 6px;text-align:center"><img src="${SITE()}/logo.png" width="90" alt="Backyard Cocina" style="display:inline-block"></td></tr>
