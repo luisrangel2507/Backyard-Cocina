@@ -1006,3 +1006,6 @@ html,body,button,a,input,select,textarea,label,summary{touch-action:manipulation
 .pagebar .icon{width:44px;height:44px;border:1.5px solid #fbf6e340}
 .ms-back{display:inline-block;margin-bottom:18px;color:var(--cream);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;border:1.5px solid #fbf6e340}
 .ms-text>*:nth-child(6),.ms-text>*:nth-child(7),.ms-text>*:nth-child(8){animation-delay:.5s}
+/* papel picado pattern over the navy cloth (public/papel-picado.webp, cream at low opacity) */
+body{background-image:url(/papel-picado.webp),radial-gradient(ellipse at 15% 0%,#2b4aa044 0,transparent 55%),radial-gradient(ellipse at 90% 100%,#050d24aa 0,transparent 60%),url(/cloth.webp)!important;background-size:min(100vw,620px) auto,auto,auto,256px 256px!important;background-position:center top,0 0,0 0,0 0!important;background-repeat:repeat,no-repeat,no-repeat,repeat!important;background-attachment:scroll,fixed,fixed,scroll!important}
+body{min-height:100vh;min-height:100lvh}

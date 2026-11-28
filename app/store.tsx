@@ -14,7 +14,7 @@ export type Rating = { avg: number; count: number };
 const Stars = ({ r }: { r: Rating }) => (
   <span className="stars" aria-label={`${r.avg.toFixed(1)} out of 5`}>{"★★★★★"} <b>{r.avg.toFixed(1)}</b> <small>({r.count})</small></span>
 );
-const lines = (s: string) => s.split("\n").map((l, i) => <span key={i}>{i > 0 && <br />}{l}</span>);
+const lines = (s: string) => s.split("\n").map((l, i) => <span key={i}>{i > 0 && <>{" "}<br /></>}{l}</span>);
 
 export default function Store({ products, ratings = {} }: { products: Product[]; ratings?: Record<string, Rating> }) {
   const { t, lang } = useT();
