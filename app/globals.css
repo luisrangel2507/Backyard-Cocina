@@ -1009,3 +1009,11 @@ html,body,button,a,input,select,textarea,label,summary{touch-action:manipulation
 /* papel picado pattern over the navy cloth (public/papel-picado.webp, cream at low opacity) */
 body{background-image:url(/papel-picado.webp),radial-gradient(ellipse at 15% 0%,#56565644 0,transparent 55%),radial-gradient(ellipse at 90% 100%,#101010aa 0,transparent 60%),url(/cloth-black.webp)!important;background-size:min(100vw,620px) auto,auto,auto,256px 256px!important;background-position:center top,0 0,0 0,0 0!important;background-repeat:repeat,no-repeat,no-repeat,repeat!important;background-attachment:scroll,fixed,fixed,scroll!important}
 body{min-height:100vh;min-height:100lvh}
+/* new cat-on-chair logo: it already says BACKYARD COCINA, so the logo stands alone and bigger at the top */
+.shop .logo span{display:none!important}
+.shop .hrow{min-height:120px}
+.shop .logo img{width:auto!important;height:112px!important;object-fit:contain;filter:drop-shadow(0 6px 14px #000c)}
+@media(min-width:980px){.shop .hrow{height:150px}.shop .logo img{height:138px!important}}
+.pagebar .logo img{width:auto;height:80px}
+.smenu-top img{width:auto;height:72px}.smenu-top span{display:none}.smenu-top{justify-content:space-between}
+.stick-logo img{width:auto;height:40px}
