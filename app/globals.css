@@ -1017,3 +1017,5 @@ body{min-height:100vh;min-height:100lvh}
 .pagebar .logo img{width:auto;height:80px}
 .smenu-top img{width:auto;height:72px}.smenu-top span{display:none}.smenu-top{justify-content:space-between}
 .stick-logo img{width:auto;height:40px}
+/* colored sarape strip at the very top removed */
+.check{display:none!important}
