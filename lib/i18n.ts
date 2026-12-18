@@ -150,8 +150,8 @@ export function translate(lang: Lang, key: Key, vars?: Record<string, string | n
 // Spanish text for the seeded products. Only used when the stored English text is still the original.
 const SEED: Record<string, { description: string; descriptionEs: string; pairs: string[]; pairsEs: string[]; tip: string; tipEs: string }> = {
   verde: {
-    description: "Creamy, cool, and made with jalapeño. Smooth and zesty with mild kick. Good as a dip, taco drizzle, or burrito sauce, and a great starting point for new salsa fans.",
-    descriptionEs: "Cremosa, fresca y hecha con jalapeño. Suave y con chispa, con un picor ligero. Buena para dipear, para bañar tacos o como salsa de burrito, y perfecta para quien empieza con las salsas.",
+    description: "Creamy and packed with fresh flavor from avocado, roasted poblano, and jalapeño. Smooth, zesty, and lightly spicy with a mild kick. Perfect as a dip, taco drizzle, or burrito sauce. A rich, flavorful salsa that’s approachable for everyone.",
+    descriptionEs: "Cremosa y llena de sabor fresco con aguacate, chile poblano asado y jalapeño. Suave, con chispa y un picor ligero. Perfecta para dipear, para bañar tacos o como salsa de burrito. Una salsa rica y sabrosa que le gusta a todos.",
     pairs: ["Dip", "Tacos", "Burritos"], pairsEs: ["Para dipear", "Tacos", "Burritos"],
     tip: "Spoon it over carnitas tacos with diced onion and a squeeze of lime.",
     tipEs: "Échala sobre tacos de carnitas con cebolla picada y unas gotas de limón.",

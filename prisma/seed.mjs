@@ -4,7 +4,7 @@ const db = new PrismaClient();
 // Product lineup. Runs on every start: creates missing products, and renames the original three
 // only while they still have their old default names (so edits made in the admin are never overwritten).
 const products = [
-  { id: "verde", name: "Güerita", category: "Güerita", heat: 2, priceCents: 1000, color: "#1f9a4b", jars: 1, sort: 1, pairs: ["Dip", "Tacos", "Burritos"], tip: "Spoon it over carnitas tacos with diced onion and a squeeze of lime.", description: "Creamy, cool, and made with jalapeño. Smooth and zesty with mild kick. Good as a dip, taco drizzle, or burrito sauce, and a great starting point for new salsa fans.", old: "Salsa Verde" },
+  { id: "verde", name: "Güerita", category: "Güerita", heat: 2, priceCents: 1000, color: "#1f9a4b", jars: 1, sort: 1, pairs: ["Dip", "Tacos", "Burritos"], tip: "Spoon it over carnitas tacos with diced onion and a squeeze of lime.", description: "Creamy and packed with fresh flavor from avocado, roasted poblano, and jalapeño. Smooth, zesty, and lightly spicy with a mild kick. Perfect as a dip, taco drizzle, or burrito sauce. A rich, flavorful salsa that’s approachable for everyone.", old: "Salsa Verde" },
   { id: "creamy", name: "LA Sunset", category: "Sunset", heat: 2, priceCents: 1000, color: "#f07a1a", jars: 1, sort: 2, pairs: ["Tacos", "Pizza"], tip: "Use it as a dip for fries or drizzle it on a grilled chicken bowl.", description: "Pure chile de árbol with a deep red color and a clean, toasty heat. Simple and bold, good on tacos or pizza.", old: "Creamy Salsa" },
   { id: "roja", name: "Diablita", category: "Diablita", heat: 3, priceCents: 1000, color: "#d9261a", jars: 1, sort: 3, pairs: ["Carne asada", "Chilaquiles", "Burritos"], tip: "Simmer a cup with tortilla chips for 2 minutes for quick chilaquiles rojos.", description: "Roasted tomatoes, guajillo and árbol chiles. Bold, smoky and full of flavor.", old: "Salsa Roja" },
   { id: "mamacita", name: "Mamacita", category: "Mamacita", heat: 3, priceCents: 1000, color: "#7b3fb8", jars: 1, sort: 4, pairs: ["Tacos", "Veggies", "Grilled chicken"], tip: "", description: "Earthy beets meet smoky roasted habanero, with roasted garlic and fresh lime. Sweet, with a slow, warm heat. Great on tacos, veggies, or grilled chicken." },
@@ -59,6 +59,16 @@ if (!settings.doneSteps.includes("desc-v3")) {
     });
   }
   await db.settings.update({ where: { id: 1 }, data: { doneSteps: { push: "desc-v3" } } });
+}
+
+// One-time: Brant's new Güerita description (avocado, roasted poblano, jalapeño), found by name like desc-v3.
+if (!settings.doneSteps.includes("desc-v4")) {
+  const p = products.find((x) => x.id === "verde");
+  await db.product.updateMany({
+    where: { active: true, jars: 1, OR: ["güerita", "guerita"].map((w) => ({ name: { contains: w, mode: "insensitive" } })) },
+    data: { description: p.description },
+  });
+  await db.settings.update({ where: { id: 1 }, data: { doneSteps: { push: "desc-v4" } } });
 }
 
 console.log("Seeded", products.length, "products");
