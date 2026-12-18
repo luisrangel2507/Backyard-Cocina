@@ -1,7 +1,10 @@
 import type Stripe from "stripe";
-import { stripe } from "@/lib/db";
+import { db, stripe } from "@/lib/db";
 
-/** Coupon codes live in Stripe as promotion codes (created from the admin's Money tab or the Stripe dashboard). */
+/**
+ * Coupon codes are stored in Stripe as promotion codes (created in admin → Coupons or the Stripe dashboard),
+ * but the discount itself is applied by us to the item prices before checkout (see discountLines).
+ */
 export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 30);
 
 export type Promo = { id: string; code: string; percentOff: number | null; amountOffCents: number | null; minCents: number; label: string };
@@ -16,7 +19,8 @@ export async function findPromo(raw: string): Promise<Promo | null> {
   const p = data[0];
   if (!p || !p.coupon.valid) return null;
   if (p.expires_at && p.expires_at * 1000 < Date.now()) return null;
-  if (p.max_redemptions && p.times_redeemed >= p.max_redemptions) return null;
+  // The discount is baked into the prices sent to Stripe, so Stripe doesn't count uses: count our own paid orders.
+  if (p.max_redemptions && (await db.order.count({ where: { couponCode: p.code, status: { not: "cancelled" } } })) >= p.max_redemptions) return null;
   return {
     id: p.id, code: p.code,
     percentOff: p.coupon.percent_off ?? null,

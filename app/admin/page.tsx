@@ -317,13 +317,14 @@ async function Coupons() {
       {list?.map((p) => {
         const u = used(p.code);
         const expired = !!p.expires_at && p.expires_at * 1000 < Date.now();
-        const usedUp = !!p.max_redemptions && p.times_redeemed >= p.max_redemptions;
+        const times = u?._count ?? 0; // counted from our orders (Stripe never sees the coupon itself)
+        const usedUp = !!p.max_redemptions && times >= p.max_redemptions;
         return (
           <div className="card" key={p.id} style={{ padding: 14, display: "flex", gap: 10, justifyContent: "space-between", alignItems: "center", opacity: p.active && !expired && !usedUp ? 1 : .6 }}>
             <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
               <b style={{ fontSize: 18, letterSpacing: 1 }}>{p.code}</b> · {promoLabel(p.coupon)}
               {!p.active ? <b style={{ color: "#f0b03a" }}> · PAUSED</b> : expired ? <b style={{ color: "#f0b03a" }}> · EXPIRED</b> : usedUp ? <b style={{ color: "#f0b03a" }}> · USED UP</b> : null}<br />
-              <small>Used {p.times_redeemed}{p.max_redemptions ? ` of ${p.max_redemptions}` : ""} {p.times_redeemed === 1 ? "time" : "times"}{u ? ` · ${money(u._sum.totalCents ?? 0)} in orders` : ""}</small><br />
+              <small>Used {times}{p.max_redemptions ? ` of ${p.max_redemptions}` : ""} {times === 1 ? "time" : "times"}{u ? ` · ${money(u._sum.totalCents ?? 0)} in orders` : ""}</small><br />
               <small className="muted">{p.restrictions?.minimum_amount ? `Min. order ${money(p.restrictions.minimum_amount)} · ` : ""}{p.expires_at ? `Expires ${fmtDate(p.expires_at)}` : "No expiration"}</small>
             </div>
             <form action={setCouponActive.bind(null, p.id, !p.active)}><button className="linkbtn">{p.active ? "Pause" : "Turn on"}</button></form>

@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { getCustomer } from "@/lib/auth";
 import { freeSalsasAvailable } from "@/lib/loyalty";
 import { findPromo } from "@/lib/coupons";
+import { discountLines } from "@/lib/coupons-client";
 
 
 // Prices are always read from the database, never trusted from the client.
@@ -54,17 +55,22 @@ export async function POST(req: Request) {
     freeCoupon = (await stripe.coupons.create({ amount_off: eligible.p!.priceCents, currency: "usd", duration: "once", name: "Backyard Club free salsa" })).id;
   }
 
-  // Coupon code (a Stripe promotion code). Stripe allows one discount per checkout, so it can't be combined with the free salsa.
+  // Coupon code: taken off the jar prices BEFORE they go to Stripe, so the Stripe page shows and charges the lowered prices.
   const promo = coupon.trim() ? await findPromo(coupon).catch(() => null) : null;
   if (coupon.trim() && !promo) return NextResponse.json({ error: "That coupon code isn't valid or has expired." }, { status: 400 });
   if (promo && freeCoupon) return NextResponse.json({ error: "Use either your free salsa or a coupon code, not both." }, { status: 400 });
+  const itemLines = lines.map((l) => ({ key: l.p!.id, name: l.p!.name, unitCents: l.p!.priceCents, qty: l.q }));
+  const subtotal = itemLines.reduce((a, l) => a + l.unitCents * l.qty, 0);
+  if (promo && subtotal < promo.minCents) return NextResponse.json({ error: `That coupon needs an order of at least $${(promo.minCents / 100).toFixed(2)}.` }, { status: 400 });
+  const priced = promo ? discountLines(itemLines, promo, promo.code) : { lines: itemLines, offCents: 0 };
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     line_items: [
-      ...lines.map((l) => ({
-        quantity: l.q,
-        price_data: { currency: "usd", unit_amount: l.p!.priceCents, tax_behavior: "exclusive" as const, product_data: { name: l.p!.name } },
+      // Stripe rejects $0 line items, so a fully discounted jar is left out (it is still in metadata.items for the order).
+      ...priced.lines.filter((l) => l.unitCents > 0).map((l) => ({
+        quantity: l.qty,
+        price_data: { currency: "usd", unit_amount: l.unitCents, tax_behavior: "exclusive" as const, product_data: { name: l.name } },
       })),
       ...(fulfillment === "delivery"
         ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: zone!.feeCents, tax_behavior: "exclusive" as const, product_data: { name: `Delivery · ${zone!.name}` } } }]
@@ -75,7 +81,7 @@ export async function POST(req: Request) {
     custom_text: { submit: { message: (fulfillment === "delivery" ? `🚗 Delivery to ${address}, ${zip} · ${slot.label}` : atBlade ? `💈 Pickup at ${BLADE_NAME} · during their hours` : `🏡 Pickup in Torrance · ${slot.label}. We'll email you the pickup address.`).slice(0, 1000) } },
     automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
     customer_creation: "always",
-    ...(freeCoupon ? { discounts: [{ coupon: freeCoupon }] } : promo ? { discounts: [{ promotion_code: promo.id }] } : {}),
+    ...(freeCoupon ? { discounts: [{ coupon: freeCoupon }] } : {}),
     // Stripe generates a PDF invoice and emails it to the customer after payment
     invoice_creation: { enabled: true, invoice_data: { footer: "Thanks for supporting Backyard Cocina!" } },
     metadata: {
@@ -87,7 +93,7 @@ export async function POST(req: Request) {
       jarCount: String(jarCount),
       ...(partner ? { partner: partner.code } : {}),
       ...(freeCoupon ? { freeSalsa: "1" } : {}),
-      ...(promo ? { coupon: promo.code } : {}),
+      ...(promo ? { coupon: promo.code, couponOff: String(priced.offCents) } : {}),
     },
     success_url: `${site}/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site}/cart`,
