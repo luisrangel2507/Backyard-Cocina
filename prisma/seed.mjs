@@ -81,5 +81,22 @@ if (!settings.doneSteps.includes("desc-v5")) {
   await db.settings.update({ where: { id: 1 }, data: { doneSteps: { push: "desc-v5" } } });
 }
 
+// One-time: first coupon code, BARBER12OFF = $1.20 off an order, no limit, no expiration (lives in Stripe; manage it in admin → Coupons).
+if (!settings.doneSteps.includes("coupon-barber12off") && process.env.STRIPE_SECRET_KEY) {
+  try {
+    const { default: Stripe } = await import("stripe");
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const code = "BARBER12OFF";
+    const found = await stripe.promotionCodes.list({ code, limit: 1 });
+    if (!found.data.length) {
+      const coupon = await stripe.coupons.create({ name: `${code} · $1.20 off`, amount_off: 120, currency: "usd", duration: "once" });
+      await stripe.promotionCodes.create({ coupon: coupon.id, code });
+    }
+    await db.settings.update({ where: { id: 1 }, data: { doneSteps: { push: "coupon-barber12off" } } });
+  } catch (e) {
+    console.error("Could not create coupon BARBER12OFF (will retry next start):", e.message);
+  }
+}
+
 console.log("Seeded", products.length, "products");
 await db.$disconnect();
