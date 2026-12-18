@@ -8,7 +8,7 @@ const products = [
   { id: "creamy", name: "LA Sunset", category: "Sunset", heat: 2, priceCents: 1000, color: "#f07a1a", jars: 1, sort: 2, pairs: ["Tacos", "Pizza"], tip: "Use it as a dip for fries or drizzle it on a grilled chicken bowl.", description: "Pure chile de árbol with a deep red color and a clean, toasty heat. Simple and bold, good on tacos or pizza.", old: "Creamy Salsa" },
   { id: "roja", name: "Diablita", category: "Diablita", heat: 3, priceCents: 1000, color: "#d9261a", jars: 1, sort: 3, pairs: ["Carne asada", "Chilaquiles", "Burritos"], tip: "Simmer a cup with tortilla chips for 2 minutes for quick chilaquiles rojos.", description: "Roasted tomatoes, guajillo and árbol chiles. Bold, smoky and full of flavor.", old: "Salsa Roja" },
   { id: "mamacita", name: "Mamacita", category: "Mamacita", heat: 3, priceCents: 1000, color: "#7b3fb8", jars: 1, sort: 4, pairs: ["Tacos", "Veggies", "Grilled chicken"], tip: "", description: "Earthy beets meet smoky roasted habanero, with roasted garlic and fresh lime. Sweet, with a slow, warm heat. Great on tacos, veggies, or grilled chicken." },
-  { id: "nomames", name: "No Mames", category: "No Mames", heat: 5, priceCents: 1000, color: "#9c1c10", jars: 1, sort: 5, pairs: ["Carne asada", "Eggs", "Tacos"], tip: "", description: "Chile de árbol, roasted tomatillo, habanero, onion, and garlic. Tangy, smoky, and very hot. Start small on carne asada, eggs, or tacos." },
+  { id: "nomames", name: "No Mames", category: "No Mames", heat: 5, priceCents: 1000, color: "#9c1c10", jars: 1, sort: 5, pairs: ["Carne asada", "Eggs", "Tacos"], tip: "", description: "Made with chile de árbol, habanero, jalapeños, fresh tomatillos, garlic, onion, and cilantro. Bold, tangy, and seriously spicy with a punch of heat in every bite. Perfect for carne asada, tacos, eggs, or anything that needs an extra kick. A little goes a long way… ¡No Mames!" },
   { id: "trio", name: "Backyard Trio", category: "Packs", heat: 3, priceCents: 2500, color: "#13285f", jars: 3, sort: 99, pairs: ["Taco night", "Parties", "Gifts"], tip: "Set out all three for taco night and let everyone build their own.", description: "One Güerita, one Sunset and one Diablita. Save $5 and earn 3 stamps.", old: "Backyard Trio", oldDesc: "One Verde, one Roja and one Creamy. Save $5 and earn 3 stamps." },
 ];
 
@@ -69,6 +69,16 @@ if (!settings.doneSteps.includes("desc-v4")) {
     data: { description: p.description },
   });
   await db.settings.update({ where: { id: 1 }, data: { doneSteps: { push: "desc-v4" } } });
+}
+
+// One-time: Brant's new No Mames description, found by name.
+if (!settings.doneSteps.includes("desc-v5")) {
+  const p = products.find((x) => x.id === "nomames");
+  await db.product.updateMany({
+    where: { active: true, jars: 1, name: { contains: "no mames", mode: "insensitive" } },
+    data: { description: p.description },
+  });
+  await db.settings.update({ where: { id: 1 }, data: { doneSteps: { push: "desc-v5" } } });
 }
 
 console.log("Seeded", products.length, "products");

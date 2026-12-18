@@ -164,8 +164,8 @@ const SEED: Record<string, { description: string; descriptionEs: string; pairs: 
     tipEs: "Úsala para mojar papas fritas o échala sobre un bowl de pollo a la parrilla.",
   },
   nomames: {
-    description: "Chile de árbol, roasted tomatillo, habanero, onion, and garlic. Tangy, smoky, and very hot. Start small on carne asada, eggs, or tacos.",
-    descriptionEs: "Chile de árbol, tomatillo asado, habanero, cebolla y ajo. Ácida, ahumada y muy picosa. Empieza con poquito en carne asada, huevos o tacos.",
+    description: "Made with chile de árbol, habanero, jalapeños, fresh tomatillos, garlic, onion, and cilantro. Bold, tangy, and seriously spicy with a punch of heat in every bite. Perfect for carne asada, tacos, eggs, or anything that needs an extra kick. A little goes a long way… ¡No Mames!",
+    descriptionEs: "Hecha con chile de árbol, habanero, jalapeños, tomatillos frescos, ajo, cebolla y cilantro. Intensa, ácida y bien picosa, con un golpe de picor en cada mordida. Perfecta para carne asada, tacos, huevos o cualquier cosa que necesite un toque extra. Con poquito basta… ¡No Mames!",
     pairs: ["Carne asada", "Eggs", "Tacos"], pairsEs: ["Carne asada", "Huevos", "Tacos"],
     tip: "",
     tipEs: "",
