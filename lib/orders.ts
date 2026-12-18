@@ -30,6 +30,7 @@ export async function recordPaidSession(s: Stripe.Checkout.Session) {
           customerName: s.customer_details?.name?.slice(0, 120) || null,
           customerId: member?.id,
           freeSalsaUsed: usedFree,
+          couponCode: s.metadata.coupon || null,
           status: "new",
           totalCents: s.amount_total ?? 0,
           fulfillment: s.metadata.fulfillment || "pickup",

@@ -1,4 +1,4 @@
-import { db, money } from "@/lib/db";
+import { db, money, stripe } from "@/lib/db";
 import { partnerToken } from "@/lib/auth";
 import { slotsFor } from "@/lib/schedule";
 import { decrypt } from "@/lib/crypto";
@@ -7,7 +7,8 @@ import ProductForm from "./ProductForm";
 import PosMenu from "./PosMenu";
 import { productImage } from "@/lib/productImage";
 import { syncRecentPaidSessions } from "@/lib/orders";
-import { setStatus, saveProduct, saveSchedule, confirmOrder, rejectOrder, textCustomer, savePartner, saveBlade, addExpense, deleteExpense, voidSale } from "./actions";
+import { setStatus, saveProduct, saveSchedule, confirmOrder, rejectOrder, textCustomer, savePartner, saveBlade, addExpense, deleteExpense, voidSale, createCoupon, setCouponActive } from "./actions";
+import { promoLabel } from "@/lib/coupons";
 
 export const dynamic = "force-dynamic";
 /** "+13104698505" -> "(310) 469-8505" */
@@ -23,6 +24,7 @@ const ICONS: Record<string, React.ReactNode> = {
   money: I(<><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 9v.01M18 15v.01" /></>),
   sales: I(<><rect x="4" y="12" width="3.5" height="8" rx="1" /><rect x="10.25" y="5" width="3.5" height="15" rx="1" /><rect x="16.5" y="9" width="3.5" height="11" rx="1" /></>),
   schedule: I(<><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M4 10h16M9 3v4M15 3v4M9 14h.01M13 14h.01M11 17h.01" /></>),
+  coupons: I(<><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z" /><circle cx="8" cy="8" r="1.600" /><path d="M10 15l5-5" /></>),
   partners: I(<><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /><circle cx="17" cy="7" r="2.6" /><path d="M16 13.2c3 .2 5 2.2 5 5" /></>),
 };
 const OI = (d: React.ReactNode) => <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -33,7 +35,7 @@ const OICON: Record<string, React.ReactNode> = {
   done: OI(<><circle cx="12" cy="12" r="9" /><path d="M8 12.500l2.800 2.800L16 10" /></>),
   all: OI(<><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></>),
 };
-const TABS: [string, string][] = [["sell", "Sell"], ["orders", "Orders"], ["products", "Products"], ["money", "Money"], ["sales", "Sales"], ["schedule", "Schedule"], ["partners", "Partners"]];
+const TABS: [string, string][] = [["sell", "Sell"], ["orders", "Orders"], ["products", "Products"], ["money", "Money"], ["sales", "Sales"], ["schedule", "Schedule"], ["partners", "Partners"], ["coupons", "Coupons"]];
 
 export default async function Admin(props: { searchParams: Promise<{ tab?: string; s?: string; p?: string }> }) {
   const searchParams = await props.searchParams;
@@ -58,6 +60,7 @@ export default async function Admin(props: { searchParams: Promise<{ tab?: strin
       {tab === "money" && <Money period={searchParams.p || "month"} />}
       {tab === "schedule" && <Schedule />}
       {tab === "partners" && <Partners />}
+      {tab === "coupons" && <Coupons />}
     </div>
   );
 }
@@ -119,7 +122,7 @@ async function Orders({ filter }: { filter: string }) {
               {o.items.map((i) => (
                 <div key={i.id} className="o2-it"><img src={productImage(i.product)} alt="" /><span><b>{i.quantity}×</b> {i.product.name.replace("Salsa ", "")}</span><b>{money(i.priceCents * i.quantity)}</b></div>
               ))}
-              <div className="o2-total"><span>Total paid <small>· {jars} {jars === 1 ? "jar" : "jars"}{o.freeSalsaUsed ? " · 🎁 free salsa" : ""}{o.partnerCode ? ` · ${o.partnerCode}` : ""}</small></span><b>{money(o.totalCents)}</b></div>
+              <div className="o2-total"><span>Total paid <small>· {jars} {jars === 1 ? "jar" : "jars"}{o.freeSalsaUsed ? " · 🎁 free salsa" : ""}{o.couponCode ? ` · 🏷️ ${o.couponCode}` : ""}{o.partnerCode ? ` · ${o.partnerCode}` : ""}</small></span><b>{money(o.totalCents)}</b></div>
             </div>
 
             {o.status === "new" && !o.confirmed && (
@@ -284,6 +287,52 @@ async function Partners() {
 }
 
 const CATEGORIES = ["Ingredients", "Jars & labels", "Packaging", "Delivery", "Commissions", "Fees", "Other"];
+
+async function Coupons() {
+  const [list, uses] = await Promise.all([
+    stripe.promotionCodes.list({ limit: 100 }).then((r) => r.data).catch(() => null),
+    db.order.groupBy({ by: ["couponCode"], where: { couponCode: { not: null }, status: { not: "cancelled" } }, _count: true, _sum: { totalCents: true } }),
+  ]);
+  const used = (code: string) => uses.find((u) => u.couponCode === code);
+  const fmtDate = (t: number) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return (
+    <div style={{ display: "grid", gap: 14 }}>
+      <form action={createCoupon} className="sched" style={{ background: "var(--deep)", padding: 12, borderRadius: 14 }}>
+        <b>🏷️ New coupon code</b>
+        <small className="muted">Customers type it in the cart. It comes off the salsas at checkout (one coupon per order; it can&apos;t be combined with a free Backyard Club salsa).</small>
+        <input name="code" placeholder="CODE (e.g. WELCOME10)" required maxLength={30} style={{ textTransform: "uppercase" }} />
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <select name="kind" defaultValue="percent" style={{ padding: 10, borderRadius: 10, border: 0 }}><option value="percent">% off</option><option value="amount">$ off</option></select>
+          <input name="value" type="number" step="0.01" min="0.01" placeholder="Amount (10)" required />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <label><small>Max uses (blank = no limit)</small><input name="maxUses" type="number" min="1" placeholder="∞" /></label>
+          <label><small>Minimum order $ (optional)</small><input name="minOrder" type="number" step="0.01" min="0" placeholder="0" /></label>
+        </div>
+        <label><small>Expires (optional, end of that day)</small><input name="expires" type="date" /></label>
+        <button className="btn">Create coupon</button>
+      </form>
+      {list === null && <p className="muted">Couldn&apos;t reach Stripe. Check STRIPE_SECRET_KEY.</p>}
+      {list && !list.length && <p className="muted">No coupon codes yet.</p>}
+      {list?.map((p) => {
+        const u = used(p.code);
+        const expired = !!p.expires_at && p.expires_at * 1000 < Date.now();
+        const usedUp = !!p.max_redemptions && p.times_redeemed >= p.max_redemptions;
+        return (
+          <div className="card" key={p.id} style={{ padding: 14, display: "flex", gap: 10, justifyContent: "space-between", alignItems: "center", opacity: p.active && !expired && !usedUp ? 1 : .6 }}>
+            <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+              <b style={{ fontSize: 18, letterSpacing: 1 }}>{p.code}</b> · {promoLabel(p.coupon)}
+              {!p.active ? <b style={{ color: "#f0b03a" }}> · PAUSED</b> : expired ? <b style={{ color: "#f0b03a" }}> · EXPIRED</b> : usedUp ? <b style={{ color: "#f0b03a" }}> · USED UP</b> : null}<br />
+              <small>Used {p.times_redeemed}{p.max_redemptions ? ` of ${p.max_redemptions}` : ""} {p.times_redeemed === 1 ? "time" : "times"}{u ? ` · ${money(u._sum.totalCents ?? 0)} in orders` : ""}</small><br />
+              <small className="muted">{p.restrictions?.minimum_amount ? `Min. order ${money(p.restrictions.minimum_amount)} · ` : ""}{p.expires_at ? `Expires ${fmtDate(p.expires_at)}` : "No expiration"}</small>
+            </div>
+            <form action={setCouponActive.bind(null, p.id, !p.active)}><button className="linkbtn">{p.active ? "Pause" : "Turn on"}</button></form>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 async function Money({ period }: { period: string }) {
   const now = new Date();

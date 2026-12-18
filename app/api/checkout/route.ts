@@ -6,12 +6,13 @@ import { openSlots } from "@/lib/schedule";
 import { cookies } from "next/headers";
 import { getCustomer } from "@/lib/auth";
 import { freeSalsasAvailable } from "@/lib/loyalty";
+import { findPromo } from "@/lib/coupons";
 
 
 // Prices are always read from the database, never trusted from the client.
 export async function POST(req: Request) {
-  const { items, fulfillment = "pickup", address = "", zip = "", pickupSlot = "", useFree = false } = (await req.json()) as {
-    items: { id: string; quantity: number }[]; fulfillment?: "pickup" | "blade" | "delivery"; address?: string; zip?: string; pickupSlot?: string; useFree?: boolean;
+  const { items, fulfillment = "pickup", address = "", zip = "", pickupSlot = "", useFree = false, coupon = "" } = (await req.json()) as {
+    items: { id: string; quantity: number }[]; fulfillment?: "pickup" | "blade" | "delivery"; address?: string; zip?: string; pickupSlot?: string; useFree?: boolean; coupon?: string;
   };
   const zone = fulfillment === "delivery" ? zoneFor(zip) : undefined;
   if (fulfillment === "delivery" && !zone)
@@ -53,6 +54,11 @@ export async function POST(req: Request) {
     freeCoupon = (await stripe.coupons.create({ amount_off: eligible.p!.priceCents, currency: "usd", duration: "once", name: "Backyard Club free salsa" })).id;
   }
 
+  // Coupon code (a Stripe promotion code). Stripe allows one discount per checkout, so it can't be combined with the free salsa.
+  const promo = coupon.trim() ? await findPromo(coupon).catch(() => null) : null;
+  if (coupon.trim() && !promo) return NextResponse.json({ error: "That coupon code isn't valid or has expired." }, { status: 400 });
+  if (promo && freeCoupon) return NextResponse.json({ error: "Use either your free salsa or a coupon code, not both." }, { status: 400 });
+
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     line_items: [
@@ -69,7 +75,7 @@ export async function POST(req: Request) {
     custom_text: { submit: { message: (fulfillment === "delivery" ? `🚗 Delivery to ${address}, ${zip} · ${slot.label}` : atBlade ? `💈 Pickup at ${BLADE_NAME} · during their hours` : `🏡 Pickup in Torrance · ${slot.label}. We'll email you the pickup address.`).slice(0, 1000) } },
     automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
     customer_creation: "always",
-    ...(freeCoupon ? { discounts: [{ coupon: freeCoupon }] } : {}),
+    ...(freeCoupon ? { discounts: [{ coupon: freeCoupon }] } : promo ? { discounts: [{ promotion_code: promo.id }] } : {}),
     // Stripe generates a PDF invoice and emails it to the customer after payment
     invoice_creation: { enabled: true, invoice_data: { footer: "Thanks for supporting Backyard Cocina!" } },
     metadata: {
@@ -81,6 +87,7 @@ export async function POST(req: Request) {
       jarCount: String(jarCount),
       ...(partner ? { partner: partner.code } : {}),
       ...(freeCoupon ? { freeSalsa: "1" } : {}),
+      ...(promo ? { coupon: promo.code } : {}),
     },
     success_url: `${site}/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site}/cart`,

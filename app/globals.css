@@ -721,8 +721,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ahead2 small{display:block;font-size:10px;letter-spacing:.28em;opacity:.7;margin-top:2px}
 .aicon{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid #fbf6e333;background:#ffffff0d;color:var(--cream);cursor:pointer;text-decoration:none;padding:0}
 /* tab bar pinned to the bottom, like a phone app */
-.atabs.abottom{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;border-radius:18px 18px 0 0;display:grid;grid-template-columns:repeat(7,1fr);gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:#171717f7;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid #fbf6e31f;overflow:visible}
-.atabs.abottom .atab{min-width:0;padding:7px 0 5px;gap:3px;font-size:10.5px;font-weight:700;border-radius:12px;color:#c9d2ea;box-shadow:none}
+.atabs.abottom{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;border-radius:18px 18px 0 0;display:grid;grid-template-columns:repeat(8,1fr);gap:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom));background:#171717f7;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid #fbf6e31f;overflow:visible}
+.atabs.abottom .atab{min-width:0;padding:7px 0 5px;gap:3px;font-size:10px;letter-spacing:-.2px;font-weight:700;border-radius:12px;color:#c9d2ea;box-shadow:none}
 .atabs.abottom .atab svg{width:23px;height:23px}
 .atabs.abottom .atab[aria-current=true]{background:var(--cream);color:var(--navy)}
 @media(min-width:760px){.atabs.abottom{left:50%;right:auto;width:740px;transform:translateX(-50%)}}
@@ -1019,3 +1019,9 @@ body{min-height:100vh;min-height:100lvh}
 .stick-logo img{width:auto;height:40px}
 /* colored sarape strip at the very top removed */
 .check{display:none!important}
+/* Cart: coupon code box */
+.coupon{margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--deep);border:1px dashed #fbf6e355;display:grid;gap:8px}
+.coupon-row{display:flex;gap:8px}
+.coupon-row input{flex:1;min-width:0;padding:12px;border-radius:10px;border:0;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.coupon-row .btn{padding:10px 16px;white-space:nowrap}
+.coupon-on{display:flex;gap:8px;justify-content:space-between;align-items:center;color:#5fd39a;font-weight:700}

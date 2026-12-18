@@ -41,6 +41,7 @@ const en = {
   zip: "ZIP code", street: "Street address", pickupAt: "Pickup at", soldOutShort: " · sold out", onlyLeft: " · only {n} jars left",
   deliveryTo: "Delivery to {zone}: {fee}", noDelivery: "We don't deliver to that ZIP yet. Choose pickup instead.",
   useFree: "🎁 Use my free salsa ({n} available)", loginToEarn: "Create a free account", loginToEarn2: " to earn stamps and get free salsas.",
+  couponTitle: "Have a coupon code?", couponPh: "Enter code", couponApply: "Apply", couponRemove: "Remove", couponBad: "That code isn’t valid or has expired.", couponMin: "This code needs an order of at least {min}.", couponOn: "Coupon {code} applied · {label}", discount: "Discount", estTotal: "Estimated total", couponNoMix: "A coupon can’t be combined with a free salsa.",
   checkout: "Checkout", opening: "Opening secure checkout…", checkoutFail: "Checkout failed. Try again.",
   // success
   okConfirmed: "Order confirmed", okReady: "Your order is ready! 🌶", okPacked: "Your order is packed 🌶", okCancelled: "Order cancelled",
@@ -111,6 +112,7 @@ const es: Record<Key, string> = {
   zip: "Código postal", street: "Dirección", pickupAt: "Recoger en", soldOutShort: " · agotado", onlyLeft: " · solo quedan {n} frascos",
   deliveryTo: "Entrega a {zone}: {fee}", noDelivery: "Todavía no entregamos en ese código postal. Elige recoger.",
   useFree: "🎁 Usar mi salsa gratis ({n} disponible)", loginToEarn: "Crea una cuenta gratis", loginToEarn2: " para ganar sellos y salsas gratis.",
+  couponTitle: "¿Tienes un código de cupón?", couponPh: "Escribe el código", couponApply: "Aplicar", couponRemove: "Quitar", couponBad: "Ese código no es válido o ya venció.", couponMin: "Este código requiere un pedido de al menos {min}.", couponOn: "Cupón {code} aplicado · {label}", discount: "Descuento", estTotal: "Total estimado", couponNoMix: "Un cupón no se puede combinar con una salsa gratis.",
   checkout: "Pagar", opening: "Abriendo pago seguro…", checkoutFail: "No se pudo pagar. Inténtalo de nuevo.",
   okConfirmed: "Pedido confirmado", okReady: "¡Tu pedido está listo! 🌶", okPacked: "Tu pedido está empacado 🌶", okCancelled: "Pedido cancelado",
   stReceived: "Pedido recibido", stReadyPickup: "Listo para recoger", stPickedUp: "Recogido", stPacked: "Empacado", stOnWay: "En camino", stDelivered: "Entregado",

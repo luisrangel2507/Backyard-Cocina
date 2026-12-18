@@ -5,6 +5,7 @@ import { useCart } from "@/lib/cart";
 import { zoneFor, BLADE_NAME } from "@/lib/zones";
 import { PageBar, useT } from "@/lib/i18n-client";
 import SlotPicker, { type Slot } from "./SlotPicker";
+import { promoDiscount } from "@/lib/coupons-client";
 
 const box = { padding: 12, borderRadius: 10, border: 0 } as const;
 
@@ -23,6 +24,21 @@ export default function CartPage() {
   const [me, setMe] = useState<{ name: string; freeSalsas: number } | null | undefined>(undefined);
   const [useFree, setUseFree] = useState(false);
   useEffect(() => { fetch("/api/me").then((r) => r.json()).then((d) => setMe(d.member)).catch(() => setMe(null)); }, []);
+  // Coupon code: checked against Stripe when applied, and again at checkout.
+  type Promo = { code: string; label: string; percentOff: number | null; amountOffCents: number | null; minCents: number };
+  const [couponInput, setCouponInput] = useState("");
+  const [promo, setPromo] = useState<Promo | null>(null);
+  const [couponErr, setCouponErr] = useState("");
+  const [checking, setChecking] = useState(false);
+  async function applyCoupon() {
+    if (!couponInput.trim()) return;
+    setChecking(true); setCouponErr("");
+    const r = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: couponInput }) }).catch(() => null);
+    const d = r?.ok ? await r.json() : null;
+    setChecking(false);
+    if (!d) { setPromo(null); setCouponErr(t("couponBad")); return; }
+    setPromo(d); setUseFree(false);
+  }
   const [catalog, setCatalog] = useState<{ id: string; name: string; priceCents: number; jars: number; bladeStock: number; image?: string | null }[]>([]);
   const [blade, setBlade] = useState<{ address: string; hours: string }>({ address: "", hours: "" });
   useEffect(() => { fetch("/api/blade").then((r) => r.json()).then(setBlade).catch(() => {}); }, []);
@@ -30,6 +46,7 @@ export default function CartPage() {
   const items = Object.entries(cart);
   const info = (id: string) => catalog.find((p) => p.id === id);
   const subtotal = items.reduce((a, [id, q]) => a + (info(id)?.priceCents ?? 0) * q, 0);
+  const discount = promo && subtotal >= promo.minCents ? promoDiscount(promo, subtotal) : 0;
   const $ = (c: number) => `$${(c / 100).toFixed(2)}`;
   // Items in the cart that Blade & Barber doesn't have enough of
   const bladeShort = items.map(([id, q]) => ({ p: info(id), q })).filter(({ p, q }) => p && p.bladeStock < q);
@@ -53,7 +70,7 @@ export default function CartPage() {
     setLoading(true); setError("");
     const res = await fetch("/api/checkout", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: items.map(([id, quantity]) => ({ id, quantity })), fulfillment, address, zip, pickupSlot, useFree }),
+      body: JSON.stringify({ items: items.map(([id, quantity]) => ({ id, quantity })), fulfillment, address, zip, pickupSlot, useFree, coupon: promo?.code ?? "" }),
     });
     const data = await res.json();
     if (data.url) window.location.href = data.url; // Stripe-hosted checkout (card, Apple Pay, Google Pay)
@@ -87,6 +104,10 @@ export default function CartPage() {
         {items.length > 0 && (
           <>
             <div className="csub"><span>{t("subtotal")}</span><b>{$(subtotal)}</b></div>
+            {discount > 0 && <>
+              <div className="csub" style={{ color: "#5fd39a", paddingTop: 0 }}><span>{t("discount")} · {promo!.code}</span><b>−{$(discount)}</b></div>
+              <div className="csub" style={{ paddingTop: 0 }}><span>{t("estTotal")}</span><b>{$(subtotal - discount)}</b></div>
+            </>}
             <small className="muted" style={{ display: "block", textAlign: "right" }}>{t("taxNote")}</small>
             <button className="linkbtn" onClick={clear}>{t("clearCart")}</button>
             <div ref={fbox} key={nudge} className={`fbox${!fulfillment ? " pending" : ""}${nudge && missing ? " nudge" : ""}`}>
@@ -133,9 +154,26 @@ export default function CartPage() {
             </div>
             {(me?.freeSalsas ?? 0) > 0 && (
               <label style={{ display: "block", marginTop: 16 }}>
-                <input type="checkbox" checked={useFree} onChange={(e) => setUseFree(e.target.checked)} /> {t("useFree", { n: me!.freeSalsas })}
+                <input type="checkbox" checked={useFree} onChange={(e) => { setUseFree(e.target.checked); if (e.target.checked) { setPromo(null); setCouponInput(""); } }} /> {t("useFree", { n: me!.freeSalsas })}
               </label>
             )}
+            <div className="coupon">
+              <b>🏷️ {t("couponTitle")}</b>
+              {promo ? (
+                <div className="coupon-on">
+                  <span>✅ {t("couponOn", { code: promo.code, label: promo.label })}</span>
+                  <button type="button" className="linkbtn" onClick={() => { setPromo(null); setCouponInput(""); }}>{t("couponRemove")}</button>
+                </div>
+              ) : (
+                <form className="coupon-row" onSubmit={(e) => { e.preventDefault(); applyCoupon(); }}>
+                  <input value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCouponErr(""); }} placeholder={t("couponPh")} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={30} aria-label={t("couponTitle")} />
+                  <button className="btn" disabled={checking || !couponInput.trim()}>{checking ? "…" : t("couponApply")}</button>
+                </form>
+              )}
+              {promo && subtotal < promo.minCents && <small style={{ color: "var(--tomato)", fontWeight: 700 }}>{t("couponMin", { min: $(promo.minCents) })}</small>}
+              {couponErr && <small style={{ color: "var(--tomato)", fontWeight: 700 }}>{couponErr}</small>}
+              {promo && (me?.freeSalsas ?? 0) > 0 && <small className="muted">{t("couponNoMix")}</small>}
+            </div>
             {me === null && <p style={{ marginTop: 16 }}><small><Link href="/login" style={{ color: "var(--gold)", fontWeight: 700 }}>{t("loginToEarn")}</Link>{t("loginToEarn2")}</small></p>}
             <div className={`fsum${missing ? " warn" : ""}`} role="status">
               {missing ? <>👆 {missing}</> : <>✅ {t(fulfillment === "pickup" ? "optPickupT" : fulfillment === "delivery" ? "optDeliveryT" : "optBladeT")}{fulfillment !== "blade" && chosen && <> · <b>{chosen.dayName === "Today" ? t("today") : chosen.dayName === "Tomorrow" ? t("tomorrow") : chosen.dayName} · {chosen.time}</b></>}</>}

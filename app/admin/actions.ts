@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/db";
+import { db, stripe } from "@/lib/db";
+import { cleanCode } from "@/lib/coupons";
 import { decrypt } from "@/lib/crypto";
 import { sendSms, orderText } from "@/lib/sms";
 import { sendEmail, orderReadyEmail } from "@/lib/email";
@@ -195,5 +196,36 @@ export async function voidSale(id: string) {
     // Counter sales at Blade & Barber came off their shelf, so they go back there.
     ...o.items.map((i) => db.product.update({ where: { id: i.productId }, data: o.paymentMethod === "partner_counter" ? { bladeStock: { increment: i.quantity } } : { stock: { increment: i.quantity } } })),
   ]);
+  revalidatePath("/admin");
+}
+
+/** Coupon codes: a Stripe coupon (% or $ off) with a customer-facing promotion code. */
+export async function createCoupon(form: FormData) {
+  const g = (k: string) => String(form.get(k) ?? "").trim();
+  const code = cleanCode(g("code"));
+  const value = Number(g("value"));
+  const kind = g("kind") === "amount" ? "amount" : "percent";
+  if (!code || !(value > 0) || (kind === "percent" && value > 100)) return;
+  const maxUses = Math.floor(Number(g("maxUses")));
+  const minOrder = Number(g("minOrder"));
+  const expires = g("expires") ? Math.floor(new Date(`${g("expires")}T23:59:59-08:00`).getTime() / 1000) : 0;
+  const existing = await stripe.promotionCodes.list({ code, limit: 1 });
+  if (existing.data.length) return; // codes must be unique
+  const coupon = await stripe.coupons.create({
+    name: `${code} · ${kind === "percent" ? `${value}% off` : `$${value.toFixed(2)} off`}`,
+    duration: "once",
+    ...(kind === "percent" ? { percent_off: value } : { amount_off: Math.round(value * 100), currency: "usd" }),
+  });
+  await stripe.promotionCodes.create({
+    coupon: coupon.id, code,
+    ...(maxUses > 0 ? { max_redemptions: maxUses } : {}),
+    ...(expires > Date.now() / 1000 ? { expires_at: expires } : {}),
+    ...(minOrder > 0 ? { restrictions: { minimum_amount: Math.round(minOrder * 100), minimum_amount_currency: "usd" } } : {}),
+  });
+  revalidatePath("/admin");
+}
+
+export async function setCouponActive(id: string, active: boolean) {
+  await stripe.promotionCodes.update(id, { active });
   revalidatePath("/admin");
 }

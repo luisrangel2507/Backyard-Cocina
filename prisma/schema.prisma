@@ -36,6 +36,7 @@ model Order {
   customer        Customer?   @relation(fields: [customerId], references: [id])
   customerId      String?
   freeSalsaUsed   Boolean     @default(false)
+  couponCode      String?     // coupon (Stripe promotion code) used at checkout
   confirmed       Boolean     @default(false)
   status          String      @default("new") // new | ready | out | done | cancelled
   totalCents      Int         @default(0)
