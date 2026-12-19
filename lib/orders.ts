@@ -30,6 +30,8 @@ export async function recordPaidSession(s: Stripe.Checkout.Session) {
           customerName: s.customer_details?.name?.slice(0, 120) || null,
           customerId: member?.id,
           freeSalsaUsed: usedFree,
+          // Blade & Barber pickups come off jars already on their shelf, so there's nothing to confirm.
+          confirmed: s.metadata.fulfillment === "blade",
           couponCode: s.metadata.coupon || null,
           status: "new",
           totalCents: s.amount_total ?? 0,

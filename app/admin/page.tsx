@@ -104,7 +104,7 @@ async function Orders({ filter }: { filter: string }) {
           <article key={o.id} className={`ord2 st-${o.status}`}>
             <header className="o2-top">
               <div><b className="o2-id">#{o.id.slice(-6).toUpperCase()}</b><small>{o.createdAt.toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</small></div>
-              <span className={`o2-status s-${o.status}`}>{o.status === "new" && !o.confirmed ? "New · needs confirm" : LABEL[o.status] ?? o.status}</span>
+              <span className={`o2-status s-${o.status}`}>{o.status === "new" && !o.confirmed && o.fulfillment !== "blade" ? "New · needs confirm" : LABEL[o.status] ?? o.status}</span>
             </header>
 
             <div className={`o2-when k-${kind.cls}`}>
@@ -125,13 +125,13 @@ async function Orders({ filter }: { filter: string }) {
               <div className="o2-total"><span>Total paid <small>· {jars} {jars === 1 ? "jar" : "jars"}{o.freeSalsaUsed ? " · 🎁 free salsa" : ""}{o.couponCode ? ` · 🏷️ ${o.couponCode}` : ""}{o.partnerCode ? ` · ${o.partnerCode}` : ""}</small></span><b>{money(o.totalCents)}</b></div>
             </div>
 
-            {o.status === "new" && !o.confirmed && (
+            {o.status === "new" && !o.confirmed && o.fulfillment !== "blade" && (
               <div className="acts">
                 <form action={rejectOrder.bind(null, o.id)}><button className="btn rej">Reject</button></form>
                 <form action={confirmOrder.bind(null, o.id)}><button className="btn ok">✓ Confirm order</button></form>
               </div>
             )}
-            {next && (o.status !== "new" || o.confirmed) && <form action={setStatus.bind(null, o.id, next)}><button className="btn o2-next">{btn}</button></form>}
+            {next && (o.status !== "new" || o.confirmed || o.fulfillment === "blade") && <form action={setStatus.bind(null, o.id, next)}><button className="btn o2-next">{btn}</button></form>}
             {o.status === "ready" && o.phone && (
               <a className="btn ghost" href={`sms:${o.phone}?&body=${encodeURIComponent(`Hi ${first}! Your Backyard Cocina order #${o.id.slice(-6).toUpperCase()} is ready${o.fulfillment === "pickup" ? ` for pickup (${o.pickupSlot ?? ""}) at 1636 Greenwood Ave, Torrance` : o.fulfillment === "blade" ? " for pickup at Blade & Barber" : ""}. 🌶`)}`}>💬 Text &quot;ready&quot; from my phone</a>
             )}
